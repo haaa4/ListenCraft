@@ -1,0 +1,27 @@
+# 统一按文本处理，避免 Windows/Linux 换行差异造成的“整文件改动”
+* text=auto
+
+# 源码
+*.cs        text diff=csharp
+*.csproj    text
+*.sln       text eol=crlf
+*.json      text
+*.html      text
+*.css       text
+*.js        text
+*.mjs       text
+*.md        text
+*.py        text
+
+# Windows 脚本必须 CRLF +（ps1 另需 UTF-8 BOM，见 tools/README.md）
+*.bat       text eol=crlf
+*.ps1       text eol=crlf
+*.iss       text eol=crlf
+
+# 二进制
+*.ico       binary
+*.png       binary
+*.mp3       binary
+*.wav       binary
+*.exe       binary
+*.zip       binary

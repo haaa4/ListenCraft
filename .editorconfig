@@ -1,0 +1,24 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.cs]
+indent_size = 4
+# 本项目代码风格：文件内 using、命名空间用文件作用域
+csharp_style_namespace_declarations = file_scoped:warning
+dotnet_sort_system_directives_first = true
+
+[*.{bat,ps1,iss}]
+end_of_line = crlf
+
+[*.py]
+indent_size = 4
+
+[*.md]
+trim_trailing_whitespace = false

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>听匠 ListenCraft</title>
+<link rel="icon" type="image/svg+xml" href="/img/logo.svg">
+<link rel="stylesheet" href="/css/app.css?v=7">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo"><img src="/img/logo.svg" alt="听匠"></span>
+    <div class="brand-text"><b>听匠</b><small>ListenCraft<span class="byline">made by haaa4</span></small></div>
+  </div>
+  <div class="title-wrap">
+    <input id="projectTitle" class="title-input" value="未命名试卷" spellcheck="false" title="试卷标题（双击可编辑）">
+    <span class="save-state" id="saveState">未保存</span>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" id="btnHome" title="返回主页" style="width:32px;height:32px">🏠</button>
+    <button class="btn ghost" id="btnNew" title="新建空白试卷">新建</button>
+    <button class="btn ghost" id="btnOpen" title="打开项目">打开</button>
+    <button class="btn ghost" id="btnSave" title="保存到本机项目库 (Ctrl+S)">保存</button>
+    <button class="btn ghost" id="btnSaveAs" title="另存为一个新项目">另存为</button>
+    <button class="btn ghost" id="btnSample" title="载入内置示例试卷">示例</button>
+    <button class="icon-btn" id="btnAbout" title="关于听匠" style="width:32px;height:32px">ⓘ</button>
+    <button class="icon-btn" id="btnHelp" title="使用说明" style="width:32px;height:32px">?</button>
+    <button class="btn primary" id="btnImport">⚡ 快速导入文稿</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel outline-panel">
+    <div class="panel-head">
+      <span>试卷结构</span>
+      <button class="mini-btn" id="btnAddSection" title="添加一个大题">＋ 大题</button>
+    </div>
+    <div id="outline" class="outline"></div>
+    <div class="outline-foot" id="outlineFoot"></div>
+  </aside>
+
+  <section class="panel editor-panel" id="editor"></section>
+
+  <aside class="panel side-panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="settings">全局设置</button>
+      <button class="tab" data-tab="synth">合成导出</button>
+    </div>
+    <div class="tab-body" id="tabSettings"></div>
+    <div class="tab-body hidden" id="tabSynth"></div>
+  </aside>
+</main>
+
+<footer class="transport">
+  <div class="transport-left">
+    <button id="btnPlay" class="play-btn" disabled title="播放 / 暂停 (空格)">▶</button>
+    <div class="time"><span id="timeCur">0:00</span><i>/</i><span id="timeTotal">0:00</span></div>
+    <span class="transport-hint" id="transportHint">尚未生成音频</span>
+  </div>
+  <canvas id="wave" class="wave"></canvas>
+</footer>
+
+<!-- 主页 -->
+<div class="home hidden" id="home">
+  <div class="home-wrap">
+    <div class="home-hero">
+      <img class="home-logo" src="/img/logo.svg" alt="听匠">
+      <h1>听匠</h1>
+      <p>把文稿变成一整份听力试卷音频<span class="dot">·</span>ListenCraft<span class="dot">·</span>made by haaa4</p>
+    </div>
+
+    <div class="home-actions">
+      <button class="home-card primary" data-home="new">
+        <span class="hc-icon">✨</span>
+        <b>新建试卷</b>
+        <small>从空白开始，自己一段段加</small>
+      </button>
+      <button class="home-card" data-home="open">
+        <span class="hc-icon">📂</span>
+        <b>打开项目</b>
+        <small>项目库里的试卷，或 .json 文件</small>
+      </button>
+      <button class="home-card" data-home="import">
+        <span class="hc-icon">⚡</span>
+        <b>导入文稿</b>
+        <small>粘贴整份文稿，自动分段</small>
+      </button>
+      <button class="home-card" data-home="sample">
+        <span class="hc-icon">📄</span>
+        <b>示例试卷</b>
+        <small>看看一整套试卷长什么样</small>
+      </button>
+    </div>
+
+    <div class="home-recent">
+      <div class="home-recent-head">
+        <b>最近项目</b>
+        <span class="spacer"></span>
+        <button class="link-btn" id="btnRevealDir">打开项目文件夹</button>
+      </div>
+      <div class="recent-list" id="homeRecent"></div>
+      <div class="home-dir" id="homeDir"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 通用输入框（命名 / 输入路径 / 自定义音色） -->
+<div class="modal-backdrop hidden" id="nameModal">
+  <div class="modal narrow">
+    <div class="modal-head"><h2 id="nameTitle">保存试卷</h2><button class="icon-btn" data-close="nameModal">✕</button></div>
+    <div class="modal-body">
+      <p class="exit-text" id="nameTip"></p>
+      <input id="nameInput" class="name-input" spellcheck="false" autocomplete="off">
+      <div class="field-hint" id="nameHint"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close="nameModal">取消</button>
+      <button class="btn primary" id="btnNameOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 打开项目 -->
+<div class="modal-backdrop hidden" id="openModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>打开项目</h2>
+      <button class="icon-btn" data-close="openModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="open-toolbar">
+        <button class="btn ghost" id="btnOpenFile">从文件打开（.json）…</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="btnRevealDir2">打开项目文件夹</button>
+      </div>
+      <div class="recent-list" id="openList"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-tip" id="openTip">项目都保存在本机，不联网</span>
+      <span class="spacer"></span>
+      <button class="btn" data-close="openModal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 退出前提醒 -->
+<div class="modal-backdrop hidden" id="exitModal">
+  <div class="modal narrow">
+    <div class="modal-head"><h2>还有修改没有保存</h2></div>
+    <div class="modal-body">
+      <p class="exit-text">试卷「<b id="exitName">未命名试卷</b>」有未保存的修改。要保存后再退出吗？</p>
+      <p class="rule-note">选「不保存退出」会丢掉这次的改动；上次自动保存的草稿还在浏览器里，下次打开能继续。</p>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn ghost" id="btnExitCancel">取消</button>
+      <button class="btn ghost danger" id="btnExitDiscard">不保存退出</button>
+      <button class="btn primary" id="btnExitSave">保存并退出</button>
+    </div>
+  </div>
+</div>
+
+<!-- 快速导入 -->
+<div class="modal-backdrop hidden" id="importModal">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h2>快速导入文稿</h2>
+      <button class="icon-btn" data-close="importModal">✕</button>
+    </div>
+    <div class="ai-bar">
+      <button class="btn ai-copy" id="btnCopyPrompt">📋 复制 AI 提示词</button>
+      <span class="ai-hint">让 AI 按本软件的格式帮你写整份稿子：</span>
+      <span class="ai-links">
+        <a href="https://www.doubao.com/chat/" target="_blank" rel="noopener">豆包</a>
+        <a href="https://chat.deepseek.com/" target="_blank" rel="noopener">DeepSeek</a>
+        <a href="https://kimi.moonshot.cn/" target="_blank" rel="noopener">Kimi</a>
+        <a href="https://tongyi.aliyun.com/qianwen/" target="_blank" rel="noopener">通义千问</a>
+        <a href="https://chatglm.cn/main/alltoolsdetail" target="_blank" rel="noopener">智谱清言</a>
+        <a href="https://yiyan.baidu.com/" target="_blank" rel="noopener">文心一言</a>
+      </span>
+      <span class="spacer"></span>
+      <button class="link-btn" id="btnShowPrompt">看看提示词</button>
+    </div>
+    <div class="modal-body import-body">
+      <div class="import-left">
+        <textarea id="importText" spellcheck="false" placeholder="把整份试卷粘贴到这里，或点右下角「填入示例」看看格式。&#10;&#10;用 [Section 1 短对话] [指令] [对话] [题目] [选项] [等待 10] 等标签组织结构，"></textarea>
+        <div class="import-toolbar">
+          <label class="check"><input type="checkbox" id="importReplace" checked> 替换当前试卷</label>
+          <span class="spacer"></span>
+          <button class="btn ghost" id="btnFillSample">填入示例</button>
+          <button class="btn primary" id="btnParse">解析预览 →</button>
+        </div>
+      </div>
+      <div class="import-right">
+        <div class="rules-scroll" id="rulesBox"></div>
+        <div class="rules-scroll hidden" id="previewBox"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-tip" id="importTip">提示：可以直接粘贴纯文本，系统会按中英文自动分段。</span>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="btnBackEdit" style="display:none">← 返回编辑</button>
+      <button class="btn primary" id="btnApplyImport" style="display:none">应用导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 帮助 -->
+<div class="modal-backdrop hidden" id="helpModal">
+  <div class="modal">
+    <div class="modal-head"><h2>使用说明</h2><button class="icon-btn" data-close="helpModal">✕</button></div>
+    <div class="modal-body help-body" id="helpBody"></div>
+    <div class="modal-foot"><span class="spacer"></span><button class="btn primary" data-close="helpModal">知道了</button></div>
+  </div>
+</div>
+
+<!-- AI 提示词预览 -->
+<div class="modal-backdrop hidden" id="promptModal">
+  <div class="modal">
+    <div class="modal-head"><h2>AI 提示词</h2><button class="icon-btn" data-close="promptModal">✕</button></div>
+    <div class="modal-body"><pre class="prompt-pre" id="promptPre"></pre></div>
+    <div class="modal-foot">
+      <span class="modal-tip">复制后粘给任意 AI，让它按这个格式产出，再粘回左侧「快速导入」。</span>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-close="promptModal">关闭</button>
+      <button class="btn primary" id="btnCopyPrompt2">📋 复制</button>
+    </div>
+  </div>
+</div>
+
+<!-- 关于 -->
+<div class="modal-backdrop hidden" id="aboutModal">
+  <div class="modal">
+    <div class="modal-head"><h2>关于</h2><button class="icon-btn" data-close="aboutModal">✕</button></div>
+    <div class="modal-body about-body">
+      <div class="about-hero">
+        <img class="about-logo" src="/img/logo.svg" alt="听匠">
+        <div class="about-id">
+          <h3>听匠 <span class="about-en">ListenCraft</span></h3>
+          <div class="about-ver">版本 <b id="aboutVersion">1.0.0</b> <span class="about-badge" id="aboutBuild">独立窗口版</span></div>
+          <div class="about-by">made by <b>haaa4</b></div>
+        </div>
+      </div>
+      <p class="about-desc">把文字稿变成一整份英语听力试卷音频：Edge TTS 音色朗读、逐句重复、可自定义的停顿、提示音与自定义音频，一键导出 MP3 / WAV。</p>
+      <div class="about-links" id="aboutLinks"></div>
+      <div class="about-info">
+        <div class="ai-row"><span>数据目录</span><code id="aboutData">读取中…</code></div>
+        <div class="ai-row"><span>运行日志</span><code id="aboutLog">读取中…</code></div>
+        <div class="ai-row"><span>项目库</span><code id="aboutProjects">读取中…</code></div>
+        <div class="ai-row"><span>导出目录</span><code id="aboutExports">读取中…</code></div>
+      </div>
+      <div class="about-actions">
+        <button class="btn ghost" id="btnOpenData">打开数据目录</button>
+        <button class="btn ghost" id="btnOpenLog">打开日志</button>
+        <button class="btn ghost" id="btnOpenProjects">打开项目库</button>
+        <button class="btn ghost" id="btnOpenExports2">打开导出目录</button>
+        <button class="btn ghost" id="btnCopyDiag">复制诊断信息</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-tip">本软件以 <b>GPL-3.0</b> 协议开源，欢迎 fork</span>
+      <span class="spacer"></span>
+      <button class="btn primary" data-close="aboutModal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<input type="file" id="fileOpen" accept=".json,application/json" hidden>
+<input type="file" id="fileMusic" accept="audio/*" hidden>
+
+<script src="/vendor/lame.min.js?v=1"></script>
+<script type="module" src="/js/app.js?v=7"></script>
+</body>
+</html>

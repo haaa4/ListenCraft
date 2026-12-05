@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="听匠 ListenCraft">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#4338ca"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" rx="225" fill="url(#bg)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="100" stroke-linecap="round">
+    <path d="M205 563 A 307.2 307.2 0 0 1 819 563"/>
+  </g>
+  <rect x="135.7" y="517.1" width="138.2" height="307.2" rx="62.2" fill="#ffffff"/>
+  <rect x="750.1" y="517.1" width="138.2" height="307.2" rx="62.2" fill="#ffffff"/>
+  <rect x="409.6" y="778.2" width="204.8" height="56.3" rx="28.2" fill="#ffffff" fill-opacity="0.75"/>
+</svg>
