@@ -27,4 +27,4 @@
 - 从旧名「英语听力工坊」升级时，数据目录会自动从 `%LOCALAPPDATA%\EnglishListeningStudio` 迁移到 `%LOCALAPPDATA%\ListenCraft`
 - 窗口版与浏览器版各有一份本地存储；跨设备/跨模式迁移请用「保存」出的 json 文件
 
-[1.0.0]: https://github.com/your-name/ListenCraft/releases/tag/v1.0.0
+[1.0.0]: https://github.com/haaa4/listencraft/releases/tag/v1.0.0

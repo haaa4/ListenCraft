@@ -2202,10 +2202,10 @@ C. The post office.
 [等待 10]`;
 
 const LINKS = [
-  { label: 'GitHub 仓库', url: '' },
-  { label: '项目主页', url: '' },
-  { label: '反馈与建议', url: '' },
-  { label: '更新日志', url: '' }
+  { label: 'GitHub 仓库', url: 'https://github.com/haaa4/listencraft' },
+  { label: '项目主页', url: 'https://github.com/haaa4/listencraft#readme' },
+  { label: '反馈与建议', url: 'https://github.com/haaa4/listencraft/issues' },
+  { label: '更新日志', url: 'https://github.com/haaa4/listencraft/blob/main/CHANGELOG.md' }
 ];
 
 async function copyText(text) {
