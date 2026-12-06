@@ -973,6 +973,38 @@ async function resetExportDir() {
   return '，位置：' + (d.length > 36 ? '…' + d.slice(-34) : d);
 }
 
+/* 导出落盘核对：窗口版能知道最终文件名，浏览器版只能给目录 */
+async function getLastExport() {
+  if (!(window.chrome && window.chrome.webview)) return null;
+  try { return await api('/api/last-export'); } catch { return null; }
+}
+
+async function waitNewExport(before, ms = 4000) {
+  if (!(window.chrome && window.chrome.webview)) return null;
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const cur = await getLastExport();
+    if (cur && cur.path && cur.path !== before) {
+      // 刚触发下载时文件可能还是 0 字节，稍等一下再看大小
+      if (cur.bytes > 0) return cur;
+    }
+    await new Promise((r) => setTimeout(r, 220));
+  }
+  return await getLastExport();
+}
+
+/** 导出成功后的说明文字：真实文件名 + 大小，核对不上时给出提醒 */
+function exportResultText(cur, expectBytes, kind) {
+  if (!cur || !cur.path) return savedHint();
+  const size = cur.bytes >= 1048576 ? (cur.bytes / 1048576).toFixed(1) + ' MB' : Math.round(cur.bytes / 1024) + ' KB';
+  if (!cur.exists || cur.bytes < 1024) {
+    return '，但文件是空的（' + (cur.name || '') + '），请重新导出一次';
+  }
+  const ratio = expectBytes > 0 ? cur.bytes / expectBytes : 1;
+  const odd = ratio < 0.5 || ratio > 1.6;
+  return '（' + cur.name + '，' + size + '）' + (odd ? '，大小和预期差得有点多，建议重新导出' : '') + savedHint();
+}
+
 
 /** 打开导出文件夹（MP3 / WAV / 文本稿 / 试卷都落在导出位置） */
 async function openExportsFolder() {
@@ -1094,12 +1126,14 @@ async function exportMp3() {
   const total = Math.max(1, Math.round(state.mix.duration * 128000 / 8));
   if (btn) { btn.disabled = true; btn.textContent = '编码中 0%'; }
   try {
+    const before = await getLastExport();
     const name = X.safeFileName(state.project.title) + '.mp3';
     const r = await X.saveStream(name, 'audio/mpeg', 'mp3', X.mp3Stream(state.mix), (b) => {
       if (btn) btn.textContent = `编码中 ${Math.min(99, Math.round(b / total * 100))}%`;
     });
     if (r.mode === 'cancelled') return;
-    toast(`MP3 已${r.mode === 'file' ? '保存' : '下载'}（${(r.bytes / 1048576).toFixed(1)} MB）${savedHint()}`, 'ok');
+    const cur = await waitNewExport(before?.path || null);
+    toast(`MP3 已${r.mode === 'file' ? '保存' : '下载'}` + exportResultText(cur, r.bytes), cur && cur.bytes < 1024 ? 'err' : 'ok');
   } catch (e) { console.error(e); toast('MP3 导出失败：' + e.message, 'err'); }
   finally { if (btn) { btn.disabled = false; btn.textContent = '导出 MP3'; } }
 }
@@ -1110,12 +1144,14 @@ async function exportWav() {
   const total = Math.max(1, Math.round(state.mix.duration * 44100 * 4));
   if (btn) { btn.disabled = true; btn.textContent = '导出中 0%'; }
   try {
+    const before = await getLastExport();
     const name = X.safeFileName(state.project.title) + '.wav';
     const r = await X.saveStream(name, 'audio/wav', 'wav', X.wavStream(state.mix), (b) => {
       if (btn) btn.textContent = `导出中 ${Math.min(99, Math.round(b / total * 100))}%`;
     });
     if (r.mode === 'cancelled') return;
-    toast(`WAV 已${r.mode === 'file' ? '保存' : '下载'}（${(r.bytes / 1048576).toFixed(1)} MB）${savedHint()}`, 'ok');
+    const cur = await waitNewExport(before?.path || null);
+    toast(`WAV 已${r.mode === 'file' ? '保存' : '下载'}` + exportResultText(cur, r.bytes), cur && cur.bytes < 1024 ? 'err' : 'ok');
   } catch (e) { console.error(e); toast('WAV 导出失败：' + e.message, 'err'); }
   finally { if (btn) { btn.disabled = false; btn.textContent = '导出 WAV'; } }
 }

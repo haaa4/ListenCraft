@@ -103,7 +103,10 @@ export function downloadBlob(blob, filename) {
  * 优先用「另存为」直接流式写盘，避免大文件占用浏览器内存；不支持时退回 Blob 下载。
  */
 export async function saveStream(filename, mime, ext, generator, onProgress) {
-  if (window.showSaveFilePicker) {
+  // 独立窗口版统一走「下载」通道：由外壳把文件重定向到设置好的导出文件夹，
+  // 避免再弹一次系统「另存为」对话框（用户已经在设置里定好位置了）。
+  const inShell = !!(window.chrome && window.chrome.webview);
+  if (window.showSaveFilePicker && !inShell) {
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: filename,

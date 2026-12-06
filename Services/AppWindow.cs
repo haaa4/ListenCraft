@@ -25,6 +25,9 @@ public sealed class AppWindow : Form
     /// <summary>页面已经确认可以关闭（点了保存并退出 / 不保存退出）。</summary>
     private bool _allowClose;
 
+    /// <summary>最近一次导出实际落盘的完整路径（页面用来显示「存到哪」）。</summary>
+    public static string? LastExportPath { get; private set; }
+
     /// <summary>把正在运行的窗口叫到最前面（第二次双击 exe 时用）。</summary>
     public static bool TryFocusCurrent()
     {
@@ -188,6 +191,7 @@ public sealed class AppWindow : Form
                 if (string.IsNullOrWhiteSpace(name)) name = "download";
                 args.ResultFilePath = UniquePath(dir, name);
                 args.Handled = true;
+                LastExportPath = args.ResultFilePath;
                 AppLog.Write("导出文件：" + args.ResultFilePath);
             }
             catch { /* 保持默认行为 */ }

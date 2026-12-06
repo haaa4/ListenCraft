@@ -25,10 +25,18 @@ __pycache__/
 .test/chk/
 .test/tmp/
 .test/*.jsonl
+.test/out-*
 screenshots/
 exports-test/
 build-try/
 .build-try/
+
+# ---- 本地临时产物（不属于本仓库）----
+build/pdf_build/
+build/preview/
+build/preview2/
+build/listening_test/
+三年级上册听力_成品/
 
 # ---- installer / packaging scratch ----
 installer/*.log

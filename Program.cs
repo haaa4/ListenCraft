@@ -98,6 +98,20 @@ app.MapGet("/api/health", () => Results.Ok(new
 }));
 
 // 关于界面用：在资源管理器里打开数据目录 / 日志文件
+app.MapGet("/api/last-export", () =>
+{
+    var p = AppWindow.LastExportPath;
+    if (string.IsNullOrEmpty(p)) return Results.Ok(new { path = (string?)null, exists = false, bytes = 0L });
+    var fi = new FileInfo(p);
+    return Results.Ok(new
+    {
+        path = p,
+        name = Path.GetFileName(p),
+        exists = fi.Exists,
+        bytes = fi.Exists ? fi.Length : 0L
+    });
+});
+
 app.MapPost("/api/open-dir", (OpenDirRequest req) =>
 {
     var kind = (req.Kind ?? "data").Trim().ToLowerInvariant();
