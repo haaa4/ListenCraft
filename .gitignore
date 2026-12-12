@@ -32,6 +32,9 @@ build-try/
 .build-try/
 
 # ---- 本地临时产物（不属于本仓库）----
+build/*.mjs
+build/*.json
+build/make_pdfs.py
 build/pdf_build/
 build/preview/
 build/preview2/
