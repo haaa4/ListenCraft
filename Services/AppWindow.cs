@@ -181,6 +181,7 @@ public sealed class AppWindow : Form
         };
 
         // 导出的 MP3 / WAV / 文本稿 / 试卷统一落到「下载\听匠」文件夹，重名自动加序号
+        // 写入期间文件名以 .part 结尾，写完（Completed）再改成真正的扩展名，避免用户打开半成品
         core.DownloadStarting += (_, args) =>
         {
             try
@@ -189,12 +190,43 @@ public sealed class AppWindow : Form
                 Directory.CreateDirectory(dir);
                 var name = Path.GetFileName(args.ResultFilePath);
                 if (string.IsNullOrWhiteSpace(name)) name = "download";
-                args.ResultFilePath = UniquePath(dir, name);
+                var finalPath = UniquePath(dir, name);
+                var tempPath = finalPath + ".part";
+                args.ResultFilePath = tempPath;
                 args.Handled = true;
-                LastExportPath = args.ResultFilePath;
-                AppLog.Write("导出文件：" + args.ResultFilePath);
+                LastExportPath = finalPath;
+                AppLog.Write("开始导出：" + tempPath);
+
+                var op = args.DownloadOperation;
+                if (op is null) return;
+                op.StateChanged += (_, _) =>
+                {
+                    try
+                    {
+                        if (op.State == CoreWebView2DownloadState.Completed)
+                        {
+                            if (File.Exists(tempPath))
+                            {
+                                File.Move(tempPath, finalPath, overwrite: true);
+                                AppLog.Write("导出完成：" + finalPath + "（" + new FileInfo(finalPath).Length + " 字节）");
+                            }
+                        }
+                        else if (op.State == CoreWebView2DownloadState.Interrupted)
+                        {
+                            if (File.Exists(tempPath)) File.Delete(tempPath);
+                            AppLog.Write("导出中断：" + op.InterruptReason);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLog.Write("导出收尾失败：" + ex.Message);
+                    }
+                };
             }
-            catch { /* 保持默认行为 */ }
+            catch (Exception ex)
+            {
+                AppLog.Write("下载重定向失败：" + ex.Message);
+            }
         };
 
         core.NavigationCompleted += async (_, args) =>

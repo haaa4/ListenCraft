@@ -221,6 +221,25 @@ app.MapGet("/api/cache", (TtsCache cache) => Results.Ok(cache.Stats()));
 
 app.MapDelete("/api/cache", (TtsCache cache) => { cache.Clear(); return Results.Ok(new { ok = true }); });
 
+/* ---------------- 收尾清理：上次编码中断留下的 .part ---------------- */
+
+try
+{
+    var exportDir = paths.ExportDir;
+    if (Directory.Exists(exportDir))
+    {
+        foreach (var stale in Directory.EnumerateFiles(exportDir, "*.part"))
+        {
+            try
+            {
+                if (DateTime.Now - File.GetLastWriteTime(stale) > TimeSpan.FromHours(1)) File.Delete(stale);
+            }
+            catch { /* 被占用就跳过 */ }
+        }
+    }
+}
+catch { /* 目录不可用时忽略 */ }
+
 /* ---------------- 自定义音频素材（提示音 / 插入的音频片段） ---------------- */
 
 var assetsDir = paths.AssetsDir;

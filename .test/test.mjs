@@ -257,7 +257,7 @@ const gapPieces = (plan) => {
 };
 const planDlg = C.buildPlan(dlgProject);
 const inner = gapPieces(planDlg).filter(s => s > 0 && s <= 3);
-ok(inner.some(s => Math.abs(s - 0.25) < 1e-6), '默认对话换行为 0.25 秒', inner);
+ok(inner.some(s => Math.abs(s - 0.45) < 1e-6), '默认对话换行为 0.45 秒', inner);
 dlgProject.settings.dialogueGap = 0.6;
 const planDlg2 = C.buildPlan(dlgProject);
 ok(gapPieces(planDlg2).some(s => Math.abs(s - 0.6) < 1e-6), '全局改 0.6 后生效', gapPieces(planDlg2).filter(s => s <= 3));
@@ -266,7 +266,7 @@ const planDlg3 = C.buildPlan(dlgProject);
 const g3 = gapPieces(planDlg3).filter(s => s <= 3);
 ok(g3.some(s => Math.abs(s - 0.1) < 1e-6) && !g3.some(s => Math.abs(s - 0.6) < 1e-6), '段落自己的换行间隔覆盖全局', g3);
 ok(dlgProject.settings.trimSpeech === true, '默认裁掉句子首尾静音', dlgProject.settings.trimSpeech);
-ok(C.DEFAULT_SETTINGS.trimSpeech === true && C.DEFAULT_SETTINGS.dialogueGap === 0.25, '默认值正确', C.DEFAULT_SETTINGS);
+ok(C.DEFAULT_SETTINGS.trimSpeech === true && C.DEFAULT_SETTINGS.dialogueGap === 0.45, '默认值正确', C.DEFAULT_SETTINGS);
 
 console.log(fails === 0 ? '\nALL PASS' : `\n${fails} FAILED`);
 process.exit(fails ? 1 : 0);

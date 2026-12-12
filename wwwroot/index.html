@@ -157,6 +157,25 @@
   </div>
 </div>
 
+<!-- 编码进度 -->
+<div class="modal-backdrop hidden" id="encModal">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <h2 id="encTitle">正在编码 MP3</h2>
+      <button class="icon-btn" data-close="encModal" title="后台继续"><svg class="i i-sm"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="enc-bar"><span id="encFill"></span></div>
+      <div class="enc-meta"><span id="encPct">0%</span><span id="encSize"></span></div>
+      <p class="exit-text" id="encTip"></p>
+    </div>
+    <div class="modal-foot">
+      <span class="spacer"></span>
+      <button class="btn primary" id="btnEncBg">后台继续编码</button>
+    </div>
+  </div>
+</div>
+
 <!-- 打开项目 -->
 <div class="modal-backdrop hidden" id="openModal">
   <div class="modal">

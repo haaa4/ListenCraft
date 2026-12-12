@@ -60,6 +60,7 @@ async function init() {
   bindHome();
   bindExit();
   bindNameModal();
+  bindEncode();
   bindAbout();
   renderAll();
   drawWave();
@@ -1143,23 +1144,62 @@ async function tryBeep() {
   }
 }
 
+/* ---------------- 编码进度弹窗 ---------------- */
+function openEncode(title, ext) {
+  const m = $('#encModal');
+  if (!m) return;
+  $('#encTitle').textContent = title;
+  const tip = $('#encTip');
+  if (tip && ext) {
+    tip.innerHTML = `写入期间文件名后缀是 <code>.part</code>，完成后才改成 <code>.${ext}</code>，中途不会被播放器打开成半成品。`;
+  }
+  $('#encFill').style.width = '0%';
+  $('#encPct').textContent = '0%';
+  $('#encSize').textContent = '';
+  m.classList.remove('hidden');
+}
+
+function updateEncode(bytes, total) {
+  const pct = Math.min(99, Math.round(bytes / Math.max(1, total) * 100));
+  const fill = $('#encFill');
+  if (fill) fill.style.width = pct + '%';
+  const p = $('#encPct');
+  if (p) p.textContent = pct + '%';
+  const s = $('#encSize');
+  if (s) s.textContent = (bytes / 1048576).toFixed(1) + ' / ' + (total / 1048576).toFixed(1) + ' MB';
+}
+
+function closeEncode() {
+  $('#encModal')?.classList.add('hidden');
+}
+
+function bindEncode() {
+  // 「后台继续编码」：关掉弹窗，进度继续显示在按钮上
+  $('#btnEncBg')?.addEventListener('click', () => {
+    closeEncode();
+    toast('已转到后台编码，完成后会提示，可在「打开导出文件夹」里查看', 'ok');
+  });
+}
+
 /* ---------------- 导出 ---------------- */
 async function exportMp3() {
   if (!state.mix) return;
   const btn = $('#btnMp3');
   const total = Math.max(1, Math.round(state.mix.duration * 128000 / 8));
   if (btn) { btn.disabled = true; btn.textContent = '编码中 0%'; }
+  openEncode('正在编码 MP3', 'mp3');
   try {
     const before = await getLastExport();
     const name = X.safeFileName(state.project.title) + '.mp3';
     const r = await X.saveStream(name, 'audio/mpeg', 'mp3', X.mp3Stream(state.mix), (b) => {
+      updateEncode(b, total);
       if (btn) btn.textContent = `编码中 ${Math.min(99, Math.round(b / total * 100))}%`;
     });
     if (r.mode === 'cancelled') return;
     const cur = await waitNewExport(before?.path || null);
     toast(`MP3 已${r.mode === 'file' ? '保存' : '下载'}` + exportResultText(cur, r.bytes), cur && cur.bytes < 1024 ? 'err' : 'ok');
   } catch (e) { console.error(e); toast('MP3 导出失败：' + e.message, 'err'); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = '导出 MP3'; } }
+  finally { closeEncode(); if (btn) { btn.disabled = false; btn.textContent = '导出 MP3'; } }
 }
 
 async function exportWav() {
@@ -1167,17 +1207,19 @@ async function exportWav() {
   const btn = $('#btnWav');
   const total = Math.max(1, Math.round(state.mix.duration * 44100 * 4));
   if (btn) { btn.disabled = true; btn.textContent = '导出中 0%'; }
+  openEncode('正在导出 WAV', 'wav');
   try {
     const before = await getLastExport();
     const name = X.safeFileName(state.project.title) + '.wav';
     const r = await X.saveStream(name, 'audio/wav', 'wav', X.wavStream(state.mix), (b) => {
+      updateEncode(b, total);
       if (btn) btn.textContent = `导出中 ${Math.min(99, Math.round(b / total * 100))}%`;
     });
     if (r.mode === 'cancelled') return;
     const cur = await waitNewExport(before?.path || null);
     toast(`WAV 已${r.mode === 'file' ? '保存' : '下载'}` + exportResultText(cur, r.bytes), cur && cur.bytes < 1024 ? 'err' : 'ok');
   } catch (e) { console.error(e); toast('WAV 导出失败：' + e.message, 'err'); }
-  finally { if (btn) { btn.disabled = false; btn.textContent = '导出 WAV'; } }
+  finally { closeEncode(); if (btn) { btn.disabled = false; btn.textContent = '导出 WAV'; } }
 }
 
 function exportScript() {
@@ -2247,7 +2289,8 @@ const HELP_HTML = `
 <h3>音色</h3>
 <p>默认英文 Aria（女声，美音）、英文对白 Guy（男声，美音）、中文 Xiaoxiao。每个段落都能单独换音色，段落编辑器里留空表示跟随全局。</p>
 <h3>关于导出</h3>
-<p>MP3：44.1kHz / 128kbps，体积小、通用。WAV：44.1kHz / 16bit 立体声，音质无损、体积较大。浏览器支持「另存为」时会直接写盘。</p>
+<p>MP3：44.1kHz / 128kbps，体积小、通用。WAV：44.1kHz / 16bit 立体声，音质无损、体积较大。</p>
+<p>编码时会弹出进度窗，看着烦就点<b>「后台继续编码」</b>，进度会退到按钮上。写入期间文件名后缀是 <code>.part</code>，写完才改成 <code>.mp3</code> / <code>.wav</code>，所以中途双击不会打开半成品。</p>
 <p><b>文本稿</b>是朗读稿（含对话原文与等待标记）；<b>试卷</b>是只含大题名、题号、题干、A/B/C 选项的题目纸，可直接打印给学生。</p>
 <p>导出的文件默认放在 <code>下载\听匠</code>；合成页下方「导出位置」一栏可以看到当前目录，点<b>「更改…」</b>就能换成任意文件夹（比如桌面上自己建的「听力成品」），设置会记住；旁边的<b>「打开文件夹」</b>直接打开资源管理器。</p>
 <h3>数据保存</h3>

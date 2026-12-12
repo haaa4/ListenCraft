@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS = {
   leadIn: 1.5, tailOut: 2.5,
   gapInstruction: 1.2, gapPassage: 1.5, gapDialogue: 1.5, gapQuestion: 2.0, gapOptions: 1.0,
   repeatGap: 1.0, sentenceGap: 1.2,
-  dialogueGap: 0.25, trimSpeech: true,
+  dialogueGap: 0.45, trimSpeech: true,
   sayQuestionNumbers: false,
   readQuestions: false, readOptions: false,
   beepEnabled: true, beepBeforeSection: true, beepFreq: 880, beepDuration: 0.35, beepVolume: 0.22,
@@ -344,7 +344,7 @@ export function buildPlan(project) {
       if (seg.type === 'dialogue') {
         const lines = parseDialogue(text);
         const roles = [...new Set(lines.map(l => l.role))];
-        const lineGap = seg.lineGap == null ? (st.dialogueGap ?? 0.25) : Math.max(0, Number(seg.lineGap) || 0);
+        const lineGap = seg.lineGap == null ? (st.dialogueGap ?? 0.45) : Math.max(0, Number(seg.lineGap) || 0);
         lines.forEach((l, i) => {
           let v = seg.roleVoices?.[l.role];
           if (!v) {
