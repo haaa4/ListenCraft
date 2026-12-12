@@ -206,7 +206,7 @@
     </div>
     <div class="ai-bar">
       <button class="btn ai-copy" id="btnCopyPrompt"><svg class="i i-sm"><use href="#i-copy"/></svg>复制 AI 提示词</button>
-      <span class="ai-hint">让 AI 按本软件的格式帮你写整份稿子：</span>
+      <span class="ai-hint">让 AI 按格式写整份稿子：</span>
       <span class="ai-links">
         <a href="https://www.doubao.com/chat/" target="_blank" rel="noopener">豆包</a>
         <a href="https://chat.deepseek.com/" target="_blank" rel="noopener">DeepSeek</a>
@@ -234,7 +234,7 @@
       </div>
     </div>
     <div class="modal-foot">
-      <span class="modal-tip" id="importTip">提示：可以直接粘贴纯文本，系统会按中英文自动分段。</span>
+      <span class="modal-tip" id="importTip">支持直接粘贴纯文本，系统会自动分段。</span>
       <span class="spacer"></span>
       <button class="btn ghost" id="btnBackEdit" style="display:none">← 返回编辑</button>
       <button class="btn primary" id="btnApplyImport" style="display:none">应用导入</button>
@@ -303,6 +303,7 @@
 </div>
 
 <div class="toasts" id="toasts"></div>
+<div id="tip" role="tooltip"></div>
 <input type="file" id="fileOpen" accept=".json,application/json" hidden>
 <input type="file" id="fileMusic" accept="audio/*" hidden>
 

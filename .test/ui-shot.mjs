@@ -100,8 +100,19 @@ await evaluate(`document.querySelector('#importModal [data-close="importModal"]'
 await sleep(800);
 await shot(send, 'u6-about.png');
 
+// 悬浮说明（问号）展开的样子
+await evaluate(`document.querySelector('#aboutModal [data-close="aboutModal"]').click();
+  document.querySelector('.tab[data-tab="settings"]').click();
+  (() => {
+    const el = document.querySelector('#tabSettings .help-i');
+    el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    return el.dataset.tip;
+  })()`);
+await sleep(500);
+await shot(send, 'u9-tip.png');
+
 // 主页再截一张（最近项目有内容）
-await evaluate(`document.querySelector('#aboutModal [data-close="aboutModal"]').click(); window.els.home()`);
+await evaluate(`document.querySelector('#tip').classList.remove('show'); window.els.home()`);
 await sleep(600);
 await shot(send, 'u7-home2.png');
 

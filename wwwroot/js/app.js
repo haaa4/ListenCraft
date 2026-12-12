@@ -10,6 +10,9 @@ const LS_KEY = 'els.project.v2';
 /* 线性图标：统一引用 index.html 里 <symbol id="i-xxx"> 的图形 */
 const ICON = (id, cls = '') => `<svg class="i ${cls}"><use href="#i-${id}"/></svg>`;
 
+/* 悬浮说明：把长解释收进小问号，鼠标悬停 / 键盘聚焦时显示 */
+const TIP = (text) => `<span class="help-i" tabindex="0" role="note" data-tip="${escapeHtml(text)}">?</span>`;
+
 const engine = new AudioEngine();
 const state = {
   project: null,
@@ -300,13 +303,12 @@ function renderEditor() {
 
       ${seg.type === 'beep' ? `
         <div class="field">
-          <label>提示音</label>
-          <p class="hint" style="line-height:1.8">插入一声提示音。提示音的来源（合成音 / 自定义音频）、频率、时长、音量在「全局设置 → 提示音」中调整。</p>
+          <label>提示音${TIP('插入一声提示音。来源（合成音 / 自定义音频）、频率、时长、音量都在「全局设置 → 提示音」里调整。')}</label>
           <button class="btn sm" id="btnTryBeep">${ICON('bell', 'i-sm')}试听提示音</button>
         </div>
       ` : seg.type === 'audio' ? `
         <div class="field">
-          <label>音频文件 <span class="hint">mp3 / wav / m4a / ogg / flac，单个文件不超过 80 MB</span></label>
+          <label>音频文件${TIP('支持 mp3 / wav / m4a / ogg / flac，单个文件不超过 80 MB。')}</label>
           <div class="audio-row">
             <button class="btn" id="btnPickAudio">${ICON('folder-open', 'i-sm')}选择音频文件</button>
             <button class="btn ghost" id="btnFromCloud">${ICON('folder', 'i-sm')}用已上传的音频</button>
@@ -320,7 +322,7 @@ function renderEditor() {
         </div>
 
         <div class="field">
-          <label>音量调整 <span class="hint">dB，正数更响、负数为背景音</span></label>
+          <label>音量调整${TIP('dB 单位：正数更响，负数为背景音。')}</label>
           <div class="slider-row">
             <input type="range" id="segGain" min="-30" max="12" step="1" value="${seg.gain || 0}">
             <span class="val" id="segGainVal">${fmtSigned(seg.gain)} dB</span>
@@ -345,14 +347,14 @@ function renderEditor() {
               <input class="line-input" id="segGapBefore" type="number" min="0" step="0.5" value="${seg.gapBefore || 0}">
             </div>
             <div class="field">
-              <label>段后静音 <span class="hint">秒，留空用默认</span></label>
+              <label>段后静音 <span class="hint">秒</span></label>
               <input class="line-input" id="segGapAfter" type="number" min="0" step="0.5" value="${seg.gapAfter == null ? '' : seg.gapAfter}" placeholder="默认">
             </div>
           </div>
         </div>
       ` : seg.type === 'wait' ? `
         <div class="field">
-          <label>等待秒数 <span class="hint">答题 / 思考时间</span></label>
+          <label>等待秒数${TIP('这段静音有多长，用来给考生答题或思考。')}</label>
           <div class="chips" id="waitChips">
             ${[5, 10, 15, 20, 30, 45, 60].map(n => `<button class="chip ${Number(seg.waitSeconds) === n ? 'active' : ''}" data-sec="${n}">${n} 秒</button>`).join('')}
           </div>
@@ -363,18 +365,17 @@ function renderEditor() {
         </div>
       ` : `
         <div class="field">
-          <label>${seg.type === 'options' ? '选项内容' : seg.type === 'dialogue' ? '对话内容' : '朗读文本'}
-            <span class="hint">${meta.hint}</span></label>
+          <label>${seg.type === 'options' ? '选项内容' : seg.type === 'dialogue' ? '对话内容' : '朗读文本'}${TIP(meta.hint)}</label>
           <textarea class="text-input ${meta.lang === 'zh' ? 'zh' : ''} ${seg.type === 'dialogue' || seg.type === 'options' ? 'mono' : ''}"
             id="segText" rows="${seg.type === 'passage' ? 9 : seg.type === 'dialogue' ? 8 : 4}" spellcheck="false">${escapeHtml(seg.text)}</textarea>
         </div>
 
         ${(seg.type === 'question' && state.project.settings.readQuestions === false) || (seg.type === 'options' && state.project.settings.readOptions === false) ? `
-        <p class="rule-note" style="margin:0">全局设置现在是「不朗读${seg.type === 'question' ? '题目' : '选项'}」，这一段会被整段跳过、不发声（题目和选项仍会出现在文本稿里）。要朗读就在右侧「朗读内容」里打开。</p>` : ''}
+        <p class="rule-note" style="margin:0">全局设置现在是「不朗读${seg.type === 'question' ? '题目' : '选项'}」，这一段只进文本稿、不发声。</p>` : ''}
 
         ${seg.type === 'dialogue' && roles.length ? `
         <div class="field" id="roleField">
-          <label>角色音色 <span class="hint">不同角色使用不同音色，便于区分</span></label>
+          <label>角色音色${TIP('不同角色用不同音色，听感上更容易分辨。')}</label>
           <div id="roleRows">
             ${roles.map(r => `
               <div class="role-row">
@@ -386,7 +387,7 @@ function renderEditor() {
 
         <div class="form-row">
           <div class="field" style="flex:1.6">
-            <label>音色 <span class="hint">留空则按语言使用全局默认</span></label>
+            <label>音色${TIP('留空则按语言使用全局默认音色。')}</label>
             <select class="select" id="segVoice">${voiceOptions(seg.voice, true)}</select>
             <input class="line-input ${seg.voice && !voiceExists(seg.voice) ? '' : 'hidden'}" id="segVoiceCustom"
               value="${seg.voice && !voiceExists(seg.voice) ? escapeHtml(seg.voice) : ''}" placeholder="自定义音色名，如 en-US-AnaNeural" style="margin-top:6px">
@@ -398,7 +399,7 @@ function renderEditor() {
         </div>
 
         <div class="field">
-          <label>语速 <span class="hint">相对全局（0 = 使用全局语速）</span></label>
+          <label>语速${TIP('相对全局语速，0 表示沿用全局设置。')}</label>
           <div class="slider-row">
             <input type="range" id="segRate" min="-50" max="50" step="1" value="${seg.rate || 0}">
             <span class="val" id="segRateVal">${fmtSigned(seg.rate)}%</span>
@@ -425,7 +426,7 @@ function renderEditor() {
           <div class="seg-section-title">节奏与停顿</div>
           <label class="check" style="display:flex;gap:7px;align-items:center;margin-bottom:12px;font-size:12.5px;color:var(--text-2)">
             <input type="checkbox" id="segSentenceMode" ${seg.sentenceMode ? 'checked' : ''}>
-            逐句重复（按句切分，每句重复 N 次${seg.type === 'passage' ? '，适合听写训练' : ''}）
+            逐句重复${TIP('按句切分，每句重复上方「重复次数」那么多遍' + (seg.type === 'passage' ? '，适合听写训练。' : '。'))}
           </label>
           <div class="form-row">
             <div class="field">
@@ -433,7 +434,7 @@ function renderEditor() {
               <input class="line-input" id="segGapBefore" type="number" min="0" step="0.5" value="${seg.gapBefore || 0}">
             </div>
             <div class="field">
-              <label>段后静音 <span class="hint">秒，留空用默认</span></label>
+              <label>段后静音 <span class="hint">秒</span></label>
               <input class="line-input" id="segGapAfter" type="number" min="0" step="0.5" value="${seg.gapAfter == null ? '' : seg.gapAfter}" placeholder="默认">
             </div>
             <div class="field">
@@ -719,10 +720,9 @@ function renderSettings() {
     </div>
 
     <div class="set-group">
-      <h4>朗读内容</h4>
+      <h4>朗读内容${TIP('默认关闭：题干和选项只印在试卷上、不读出来，适合「先给卷子再放录音」。关掉时这些段落整段跳过、不发声，题号计数不受影响；打开就会正常朗读。')}</h4>
       <div class="set-row"><label>朗读英文题目</label><div class="ctrl"><label class="switch"><input type="checkbox" data-setting="readQuestions" ${st.readQuestions !== false ? 'checked' : ''}><span></span></label></div></div>
       <div class="set-row"><label>朗读英文选项</label><div class="ctrl"><label class="switch"><input type="checkbox" data-setting="readOptions" ${st.readOptions !== false ? 'checked' : ''}><span></span></label></div></div>
-      <p class="hint" style="margin:6px 0 0;line-height:1.6"><b>默认关闭</b>：题干和选项只印在试卷上、不读出来，适合「先给卷子再放录音」。关掉时这些段落整段跳过、不发声，题号计数不受影响；打开就会正常朗读。</p>
     </div>
 
     <div class="set-group">
@@ -748,9 +748,8 @@ function renderSettings() {
         <option value="file" ${st.beepMode === 'file' ? 'selected' : ''}>自定义音频文件</option>
       </select></div></div>
       ${st.beepMode === 'file' ? `
-      <div class="set-row"><label>音频</label><div class="ctrl"><button class="btn sm" id="btnPickBeepAudio">${st.beepAssetId ? escapeHtml(st.beepAssetName || '已选择') : '选择音频…'}</button></div></div>
+      <div class="set-row"><label>音频${TIP('响度与长度来自音频文件本身，下面的音量只做微调。')}</label><div class="ctrl"><button class="btn sm" id="btnPickBeepAudio">${st.beepAssetId ? escapeHtml(st.beepAssetName || '已选择') : '选择音频…'}</button></div></div>
       <div class="set-row"><label>音量</label><div class="ctrl"><input type="number" data-setting="beepVolume" min="0.02" max="1" step="0.02" value="${st.beepVolume}"><span class="unit"></span></div></div>
-      <p class="hint" style="margin:4px 0 0;line-height:1.6">提示音的响度和长度就是音频文件本身的，可用上面的音量做微调（建议原始音量已经合适）。</p>
       <input type="file" id="fileBeepAudio" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" class="hidden">
       ` : `
       <div class="set-row"><label>频率</label><div class="ctrl"><input type="number" data-setting="beepFreq" min="200" max="2000" step="20" value="${st.beepFreq}"><span class="unit">Hz</span></div></div>
@@ -765,13 +764,12 @@ function renderSettings() {
     </div>
 
     <div class="set-group">
-      <h4>背景音乐</h4>
+      <h4>背景音乐${TIP('音乐文件不会随项目保存，重新打开后需要重新选择。')}</h4>
       <div class="set-row"><label>启用</label><div class="ctrl"><label class="switch"><input type="checkbox" data-setting="musicEnabled" ${st.musicEnabled ? 'checked' : ''}><span></span></label></div></div>
       <div class="set-row"><label>音量</label><div class="ctrl"><input type="number" data-setting="musicVolume" min="0" max="1" step="0.01" value="${st.musicVolume}"><span class="unit"></span></div></div>
       <div class="set-row"><label>淡入</label><div class="ctrl"><input type="number" data-setting="musicFadeIn" min="0" max="30" step="0.5" value="${st.musicFadeIn}"><span class="unit">s</span></div></div>
       <div class="set-row"><label>淡出</label><div class="ctrl"><input type="number" data-setting="musicFadeOut" min="0" max="30" step="0.5" value="${st.musicFadeOut}"><span class="unit">s</span></div></div>
       <button class="btn sm block" id="btnPickMusic">${engine.musicBuffer ? '更换音乐：' + escapeHtml(engine.musicName) : '选择音乐文件…'}</button>
-      <p class="hint" style="margin:6px 0 0;line-height:1.6">音乐文件不会随项目保存，重新打开后需要再次选择。</p>
     </div>
   `;
   bindSettings();
@@ -868,7 +866,7 @@ function renderSynth() {
   root.innerHTML = `
     <div class="synth-stats">
       <div class="stat"><div class="k">段落 / 大题</div><div class="v">${stats.segs} <small>/ ${stats.sections}</small></div></div>
-      <div class="stat"><div class="k">预计时长</div><div class="v">${C.formatTime(plan.estSeconds)}</div></div>
+      <div class="stat"><div class="k">预计时长${TIP('按字数估算。生成时逐句调用 Edge TTS，相同文字自动复用缓存；导出 MP3 44.1kHz/128kbps、WAV 44.1kHz/16bit，编码需要几十秒。')}</div><div class="v">${C.formatTime(plan.estSeconds)}</div></div>
       <div class="stat"><div class="k">待合成语句</div><div class="v">${plan.utterances.size} <small>条</small></div></div>
       <div class="stat"><div class="k">本地已缓存</div><div class="v">${cached} <small>条</small></div></div>
     </div>
@@ -909,10 +907,6 @@ function renderSynth() {
       </div>
       <button class="btn ghost block sm" id="btnClearCache" style="margin-top:6px">清空 TTS 磁盘缓存</button>
     ` : `
-      <div class="synth-note">
-        生成时会逐句调用 Edge TTS 合成，同样的文字会自动复用缓存。<br>
-        导出 MP3 为 44.1kHz / 128kbps，WAV 为 44.1kHz / 16bit 立体声；编码需要几十秒，按钮上会显示进度。
-      </div>
       <div class="export-dir">
         <div class="ed-label">导出位置</div>
         <div class="ed-path" id="exportDirPath">${escapeHtml(state.exportDir || '读取中…')}</div>
@@ -1401,8 +1395,49 @@ function scrollSelectedIntoView() {
   }, 20);
 }
 
+/* ---------------- 悬浮说明 ---------------- */
+function bindTips() {
+  const tip = $('#tip');
+  if (!tip) return;
+  let current = null;
+  const isTip = (t) => t instanceof Element && t.closest('.help-i');
+
+  const place = (el) => {
+    const r = el.getBoundingClientRect();
+    const tw = tip.offsetWidth;
+    const th = tip.offsetHeight;
+    let left = r.left + r.width / 2 - tw / 2;
+    left = Math.max(8, Math.min(window.innerWidth - tw - 8, left));
+    let top = r.bottom + 8;
+    if (top + th > window.innerHeight - 8) top = Math.max(8, r.top - th - 8);
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+  };
+
+  const show = (el) => {
+    const text = el.dataset.tip;
+    if (!text) return;
+    current = el;
+    tip.textContent = text;
+    tip.style.left = '-9999px';
+    tip.style.top = '0px';
+    tip.classList.add('show');
+    place(el);
+  };
+  const hide = () => { current = null; tip.classList.remove('show'); };
+
+  document.addEventListener('mouseover', e => { const el = isTip(e.target); if (el && el !== current) show(el); });
+  document.addEventListener('mouseout', e => { const el = isTip(e.target); if (el && el === current) hide(); });
+  document.addEventListener('focusin', e => { const el = isTip(e.target); if (el) show(el); });
+  document.addEventListener('focusout', e => { if (isTip(e.target)) hide(); });
+  window.addEventListener('scroll', () => { if (current) hide(); }, true);
+  window.addEventListener('resize', () => { if (current) hide(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && current) hide(); });
+}
+
 /* ---------------- 顶栏 / 项目 ---------------- */
 function bindChrome() {
+  bindTips();
   // 右侧标签页切换
   $$('.tab').forEach(t => t.addEventListener('click', () => {
     $$('.tab').forEach(x => x.classList.toggle('active', x === t));
