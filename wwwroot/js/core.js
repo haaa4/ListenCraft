@@ -3,14 +3,14 @@
 export const VERSION = 1;
 
 export const TYPES = {
-  instruction: { label: '中文指令', icon: '📋', defGap: 1.2, lang: 'zh', hint: '中文说明文字，使用中文音色。' },
-  passage:     { label: '英文短文', icon: '📖', defGap: 1.5, lang: 'en', hint: '英文段落或短文。可勾选「逐句重复」用于听写。' },
-  dialogue:    { label: '英文对话', icon: '💬', defGap: 1.5, lang: 'en', hint: '每行一句，用「A:」「B:」区分说话人。' },
-  question:    { label: '英文题目', icon: '❓', defGap: 2.0, lang: 'en', hint: '英文题干。可自动朗读题号。' },
-  options:     { label: '英文选项', icon: '🔤', defGap: 1.0, lang: 'en', hint: '每行一个选项，如「A. apple」。' },
-  wait:        { label: '等待/停顿', icon: '⏳', defGap: 0,   lang: null, hint: '纯静音，用于答题时间。' },
-  beep:        { label: '提示音',   icon: '🔔', defGap: 0.5, lang: null, hint: '插入一声提示音。' },
-  audio:       { label: '自定义音频', icon: '🎵', defGap: 0.8, lang: null, hint: '插入一段你自己的音频（英语新闻、歌曲、现成录音等）。' }
+  instruction: { label: '中文指令', icon: 'memo', defGap: 1.2, lang: 'zh', hint: '中文说明文字，使用中文音色。' },
+  passage:     { label: '英文短文', icon: 'book', defGap: 1.5, lang: 'en', hint: '英文段落或短文。可勾选「逐句重复」用于听写。' },
+  dialogue:    { label: '英文对话', icon: 'chat', defGap: 1.5, lang: 'en', hint: '每行一句，用「A:」「B:」区分说话人。' },
+  question:    { label: '英文题目', icon: 'question', defGap: 2.0, lang: 'en', hint: '英文题干。可自动朗读题号。' },
+  options:     { label: '英文选项', icon: 'list', defGap: 1.0, lang: 'en', hint: '每行一个选项，如「A. apple」。' },
+  wait:        { label: '等待/停顿', icon: 'clock', defGap: 0,   lang: null, hint: '纯静音，用于答题时间。' },
+  beep:        { label: '提示音',   icon: 'bell', defGap: 0.5, lang: null, hint: '插入一声提示音。' },
+  audio:       { label: '自定义音频', icon: 'music', defGap: 0.8, lang: null, hint: '插入一段你自己的音频（英语新闻、歌曲、现成录音等）。' }
 };
 
 export const DEFAULT_SETTINGS = {

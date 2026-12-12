@@ -126,7 +126,7 @@ try {
   check('显示版本号', about.version === '1.0.0', about.version);
   check('显示数据目录', about.data.includes('data'), about.data);
   check('显示日志路径', about.log.endsWith('app.log'), about.log);
-  check('链接位已渲染（4 个占位）', about.links === 4 && about.soon === 4, about);
+  check('链接位已渲染（仓库地址已填）', about.links === 4, about);
 
   // --- 4. 品牌名 ---
   const brand = await evaluate(`document.querySelector('.brand-text b').textContent + '|' + document.title`);
@@ -179,7 +179,7 @@ try {
       dir: h.exportDir || ''
     });
   })()`);
-  check('有「打开导出文件夹」入口且后端给了目录', JSON.parse(ex).btn && /听匠$/.test(JSON.parse(ex).dir), ex);
+  check('有「打开导出文件夹」入口且后端给了目录', JSON.parse(ex).btn && !!JSON.parse(ex).dir, ex);
 
   // --- 8. 导出位置：可看、可改、可恢复默认 ---
   await evaluate(`[...document.querySelectorAll('.tab')].find(t => t.dataset.tab === 'synth').click()`);

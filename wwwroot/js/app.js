@@ -7,6 +7,9 @@ const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const LS_KEY = 'els.project.v2';
 
+/* 线性图标：统一引用 index.html 里 <symbol id="i-xxx"> 的图形 */
+const ICON = (id, cls = '') => `<svg class="i ${cls}"><use href="#i-${id}"/></svg>`;
+
 const engine = new AudioEngine();
 const state = {
   project: null,
@@ -110,6 +113,20 @@ function renderAll() {
   refreshPlan();
   updateTransport();
   checkDirty();
+  requestAnimationFrame(paintAllRanges);
+}
+
+// 滑块已选段着色（CSS 变量 --fill 驱动轨道渐变）
+function paintRange(el) {
+  if (!el || el.type !== 'range') return;
+  const min = Number(el.min || 0);
+  const max = Number(el.max || 100);
+  const v = Number(el.value || 0);
+  const pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
+  el.style.setProperty('--fill', Math.max(0, Math.min(100, pct)).toFixed(2) + '%');
+}
+function paintAllRanges() {
+  $$('input[type=range]').forEach(paintRange);
 }
 
 // 窗口标题 + 顶部保存状态（WebView2 窗口会把标题显示在标题栏）
@@ -241,10 +258,10 @@ function outlineItem(seg) {
         : (seg.text || '').replace(/\s+/g, ' ').slice(0, 46) || '（空）';
   el.innerHTML = `    <span class="dot"></span>
     <div class="item-main">
-      <div class="item-label"><span>${escapeHtml(segLabel(seg))}</span>${skipped ? '<span class="tag muted tag-skip">不朗读</span>' : ''}<span class="tag t-${seg.type}">${meta.icon} ${meta.label}</span></div>
+      <div class="item-label"><span>${escapeHtml(segLabel(seg))}</span>${skipped ? '<span class="tag muted tag-skip">不朗读</span>' : ''}<span class="tag t-${seg.type}">${ICON(meta.icon, 'i-sm')} ${meta.label}</span></div>
       <div class="item-text">${escapeHtml(text)}</div>
     </div>
-    <button class="item-del" title="删除">✕</button>`;
+    <button class="item-del" title="删除">${ICON('x', 'i-sm')}</button>`;
   return el;
 }
 
@@ -256,11 +273,11 @@ function renderEditor() {
   if (!seg) {
     root.innerHTML = `
       <div class="empty-editor">
-        <div class="big">🎧</div>
+        <div class="big">${ICON('headphones')}</div>
         <h3>开始制作你的听力试卷</h3>
         <p>从左侧选择段落进行编辑，或点击顶部「快速导入文稿」把整份试卷粘贴进来。也可以先点「示例」看看成品结构。</p>
         <div class="empty-actions">
-          <button class="btn primary" id="emptyImport">⚡ 快速导入文稿</button>
+          <button class="btn primary" id="emptyImport">${ICON('upload', 'i-sm')}快速导入文稿</button>
           <button class="btn ghost" id="emptyHelp">使用说明</button>
         </div>
       </div>`;
@@ -274,29 +291,29 @@ function renderEditor() {
   root.innerHTML = `
     <div class="editor-scroll">
       <div class="editor-head">
-        <span class="type-badge tag t-${seg.type}">${meta.icon} ${meta.label}</span>
+        <span class="type-badge tag t-${seg.type}">${ICON(meta.icon, 'i-sm')} ${meta.label}</span>
         <input class="seg-label-input" id="segLabel" value="${escapeHtml(seg.label)}" placeholder="段落名称（留空自动命名）" spellcheck="false">
-        <button class="btn sm" id="btnPreviewSeg">▶ 试听本段</button>
-        <button class="icon-btn" id="btnDupSeg" title="复制段落">⧉</button>
-        <button class="icon-btn" id="btnDelSeg" title="删除段落">🗑</button>
+        <button class="btn sm" id="btnPreviewSeg">${ICON('play', 'i-sm')}试听本段</button>
+        <button class="icon-btn" id="btnDupSeg" title="复制段落">${ICON('copy', 'i-sm')}</button>
+        <button class="icon-btn" id="btnDelSeg" title="删除段落">${ICON('trash', 'i-sm')}</button>
       </div>
 
       ${seg.type === 'beep' ? `
         <div class="field">
           <label>提示音</label>
           <p class="hint" style="line-height:1.8">插入一声提示音。提示音的来源（合成音 / 自定义音频）、频率、时长、音量在「全局设置 → 提示音」中调整。</p>
-          <button class="btn sm" id="btnTryBeep">🔔 试听提示音</button>
+          <button class="btn sm" id="btnTryBeep">${ICON('bell', 'i-sm')}试听提示音</button>
         </div>
       ` : seg.type === 'audio' ? `
         <div class="field">
           <label>音频文件 <span class="hint">mp3 / wav / m4a / ogg / flac，单个文件不超过 80 MB</span></label>
           <div class="audio-row">
-            <button class="btn" id="btnPickAudio">📂 选择音频文件</button>
-            <button class="btn ghost" id="btnFromCloud">📚 用已上传的音频</button>
+            <button class="btn" id="btnPickAudio">${ICON('folder-open', 'i-sm')}选择音频文件</button>
+            <button class="btn ghost" id="btnFromCloud">${ICON('folder', 'i-sm')}用已上传的音频</button>
           </div>
           <div class="audio-info ${seg.assetId ? '' : 'empty'}" id="audioInfo">
             ${seg.assetId
-              ? `🎵 <b>${escapeHtml(seg.assetName || seg.assetId)}</b> · ${fmtTime(seg.assetDuration)}`
+              ? `${ICON('music', 'i-sm')}<b>${escapeHtml(seg.assetName || seg.assetId)}</b> · ${fmtTime(seg.assetDuration)}`
               : `尚未选择音频${seg.assetName ? '（文稿里写的是：' + escapeHtml(seg.assetName) + '）' : ''}`}
           </div>
           <input type="file" id="fileAudio" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.webm" class="hidden">
@@ -643,7 +660,7 @@ async function pickAudioForSegment(seg, file) {
     toast('添加音频失败：' + e.message, 'err');
   } finally {
     const b = $('#btnPickAudio');
-    if (b) { b.disabled = false; b.textContent = '📂 选择音频文件'; }
+    if (b) { b.disabled = false; b.innerHTML = ICON('folder-open', 'i-sm') + '选择音频文件'; }
   }
 }
 
@@ -658,7 +675,7 @@ async function pickExistingAsset(anchor) {
     let settled = false;
     showMenu(anchor, list.map(a => ({
       key: a.id,
-      icon: '🎵',
+      icon: 'music',
       label: escapeHtml(a.name),
       hint: (a.bytes / 1048576).toFixed(2) + ' MB'
     })), async (id) => {
@@ -744,7 +761,7 @@ function renderSettings() {
       </select></div></div>
       <div class="set-row"><label>音量</label><div class="ctrl"><input type="number" data-setting="beepVolume" min="0.02" max="1" step="0.02" value="${st.beepVolume}"><span class="unit"></span></div></div>
       `}
-      <button class="btn sm block" id="btnTestBeep" style="margin-top:6px">🔔 试听提示音</button>
+      <button class="btn sm block" id="btnTestBeep" style="margin-top:8px">${ICON('bell', 'i-sm')}试听提示音</button>
     </div>
 
     <div class="set-group">
@@ -866,20 +883,20 @@ function renderSynth() {
     <div id="synthErrors">${state.synthError || ''}</div>
 
     <div class="synth-actions">
-      <button class="btn primary block" id="btnGenerate">${state.generating ? '取消生成' : '🎙 生成音频'}</button>
+      <button class="btn primary block" id="btnGenerate">${state.generating ? '取消生成' : ICON('mic', 'i-sm') + '生成音频'}</button>
     </div>
 
     ${mix ? `
       <div class="result-card" style="margin-top:12px">
-        <div class="t">✅ 音频已生成</div>
+        <div class="t">${ICON('check-circle', 'i-sm')}音频已生成</div>
         <div class="d">时长 ${C.formatTime(mix.duration)} · ${plan.utterances.size} 条语句 · ${mix.sampleRate} Hz</div>
       </div>
       <div class="export-grid">
         <button class="btn primary" id="btnMp3">导出 MP3</button>
         <button class="btn" id="btnWav">导出 WAV</button>
       </div>
-      <button class="btn block" id="btnScript" style="margin-top:8px">📄 导出文本稿</button>
-      <button class="btn block" id="btnExam" style="margin-top:8px">📝 导出试卷（题目 + 选项）</button>
+      <button class="btn block" id="btnScript" style="margin-top:8px">${ICON('text', 'i-sm')}导出文本稿</button>
+      <button class="btn block" id="btnExam" style="margin-top:8px">${ICON('exam', 'i-sm')}导出试卷（题目 + 选项）</button>
       <div class="export-dir">
         <div class="ed-label">导出位置</div>
         <div class="ed-path" id="exportDirPath">${escapeHtml(state.exportDir || '读取中…')}</div>
@@ -1201,7 +1218,7 @@ function bindTransport() {
     drawWave(t);
   };
   engine.player.onState = playing => {
-    $('#btnPlay').textContent = playing ? '❚❚' : '▶';
+    $('#btnPlay').classList.toggle('is-playing', !!playing);
   };
   engine.player.onEnded = () => {
     // 试听结束后自动回到整份音频
@@ -1395,6 +1412,7 @@ function bindChrome() {
     if (name === 'synth') renderSynth();
   }));
   $('#btnAddSection')?.addEventListener('click', addSection);
+  document.addEventListener('input', e => { if (e.target?.type === 'range') paintRange(e.target); });
   $('#btnHelp')?.addEventListener('click', openHelp);
   $('#btnAbout')?.addEventListener('click', openAbout);
   bindAiPrompt();
@@ -1682,7 +1700,7 @@ function projectRow(p) {
       <span class="ri-meta">${escapeHtml(p.name)}.json · ${p.sections} 个大题${p.modified ? ' · ' + fmtWhen(p.modified) : ''}</span>
     </span>
     <span class="ri-tag">项目</span>
-    <span class="ri-act"><button class="icon-btn ri-del" data-del="${escapeHtml(p.name)}" title="删除这个项目">🗑</button></span>
+    <span class="ri-act"><button class="icon-btn ri-del" data-del="${escapeHtml(p.name)}" title="删除这个项目">${ICON('trash', 'i-sm')}</button></span>
   </div>`;
 }
 
@@ -1877,7 +1895,7 @@ function showMenu(anchor, items, cb) {
   menu.className = 'popmenu';
   menu.innerHTML = items.map(i => `
     <button class="pop-item" data-key="${i.key}">
-      <span class="pi-icon">${i.icon}</span>
+      <span class="pi-icon">${ICON(i.icon, 'i-sm')}</span>
       <span class="pi-main"><span class="pi-label">${i.label}</span><span class="pi-hint">${i.hint || ''}</span></span>
     </button>`).join('');
   document.body.appendChild(menu);
@@ -2186,7 +2204,7 @@ const HELP_HTML = `
 <h3>数据保存</h3>
 <p>编辑内容会自动存在本机（应用窗口用自己的存储空间，和系统浏览器里的那份互不影响）；「保存」把试卷存进本机项目库 <code>data/projects</code>，主页可以随时打开；要拷给别人就「导出副本 .json」。</p>
 <h3>让 AI 帮你写稿</h3>
-<p>「快速导入文稿」顶上有<b>「📋 复制 AI 提示词」</b>：复制后发给豆包 / DeepSeek / Kimi / 通义千问 / 智谱清言 / 文心一言任意一个，让 AI 按本软件的格式产出整套文稿，再把结果粘回左侧「解析预览」即可。提示词里已经写明了所有段落标签与硬性要求，AI 不会跑格式。</p>
+<p>「快速导入文稿」顶上有<b>「复制 AI 提示词」</b>：复制后发给豆包 / DeepSeek / Kimi / 通义千问 / 智谱清言 / 文心一言任意一个，让 AI 按本软件的格式产出整套文稿，再把结果粘回左侧「解析预览」即可。提示词里已经写明了所有段落标签与硬性要求，AI 不会跑格式。</p>
 <p class="made-by">made by haaa4</p>
 `;
 
