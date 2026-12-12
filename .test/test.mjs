@@ -241,5 +241,32 @@ const examNoIns = buildExamText(examProject, {});
 ok(!examNoIns.includes('听下面一段对话'), '关掉指令后只剩题目', examNoIns.slice(0, 120));
 ok(buildExamText(C.newProject(), {}).includes('还没有题目'), '空试卷有提示', '');
 
+// ---- 对话行间停顿 ----
+console.log('== 9. 对话换行与首尾静音裁剪 ==');
+const dlgProject = C.normalizeProject({
+  title: '对话间隔',
+  sections: [{
+    title: '第一节',
+    segments: [C.newSegment('dialogue', { text: 'A: Hello there.\nB: Hi, how are you?\nA: Fine, thanks.' })]
+  }]
+});
+const gapPieces = (plan) => {
+  const out = [];
+  for (const s of plan.sections) for (const p of s.pieces) if (p.kind === 'gap') out.push(p.sec);
+  return out;
+};
+const planDlg = C.buildPlan(dlgProject);
+const inner = gapPieces(planDlg).filter(s => s > 0 && s <= 3);
+ok(inner.some(s => Math.abs(s - 0.25) < 1e-6), '默认对话换行为 0.25 秒', inner);
+dlgProject.settings.dialogueGap = 0.6;
+const planDlg2 = C.buildPlan(dlgProject);
+ok(gapPieces(planDlg2).some(s => Math.abs(s - 0.6) < 1e-6), '全局改 0.6 后生效', gapPieces(planDlg2).filter(s => s <= 3));
+dlgProject.sections[0].segments[0].lineGap = 0.1;
+const planDlg3 = C.buildPlan(dlgProject);
+const g3 = gapPieces(planDlg3).filter(s => s <= 3);
+ok(g3.some(s => Math.abs(s - 0.1) < 1e-6) && !g3.some(s => Math.abs(s - 0.6) < 1e-6), '段落自己的换行间隔覆盖全局', g3);
+ok(dlgProject.settings.trimSpeech === true, '默认裁掉句子首尾静音', dlgProject.settings.trimSpeech);
+ok(C.DEFAULT_SETTINGS.trimSpeech === true && C.DEFAULT_SETTINGS.dialogueGap === 0.25, '默认值正确', C.DEFAULT_SETTINGS);
+
 console.log(fails === 0 ? '\nALL PASS' : `\n${fails} FAILED`);
 process.exit(fails ? 1 : 0);

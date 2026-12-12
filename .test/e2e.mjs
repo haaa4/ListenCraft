@@ -216,7 +216,7 @@ try {
   }
   const wavBytes = wavFile ? statSize(join(dlDir, wavFile)) : 0;
   check('WAV 已下载', !!wavFile, wavFile);
-  check('WAV 大小符合 44.1k/16bit 立体声', wavBytes > 50e6, Math.round(wavBytes / 1e6) + 'MB');
+  check('WAV 大小符合 44.1k/16bit 立体声', wavBytes > 40e6 && wavBytes < 90e6, Math.round(wavBytes / 1e6) + 'MB');
   if (wavFile) {
     const h = readHead(join(dlDir, wavFile), 12);
     check('WAV 头 RIFF/WAVE', String.fromCharCode(...h.slice(0, 4)) === 'RIFF' && String.fromCharCode(...h.slice(8, 12)) === 'WAVE', String.fromCharCode(...h));

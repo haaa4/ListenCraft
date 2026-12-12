@@ -9,6 +9,7 @@ export class AudioEngine {
   constructor() {
     this.ctx = null;
     this.buffers = new Map();     // utterance key -> AudioBuffer
+    this.trims = new WeakMap();   // AudioBuffer -> { from, to }（裁掉首尾静音后的范围）
     this.clips = new Map();       // assetId -> AudioBuffer（自定义音频）
     this.mix = null;              // 最近一次渲染结果
     this.musicBuffer = null;
@@ -170,7 +171,9 @@ export class AudioEngine {
         return b ? b.duration : (Number(p.sec) || 0);
       }
       const b = this.buffers.get(p.key);
-      return b ? b.duration : 0;
+      if (!b) return 0;
+      const r = settings.trimSpeech === false ? { from: 0, to: b.length } : this.trimRange(b);
+      return (r.to - r.from) / sr;
     };
 
     let speech = 0;
@@ -219,10 +222,12 @@ export class AudioEngine {
         }
         const b = this.buffers.get(p.key);
         if (!b) continue;
+        const range = settings.trimSpeech === false ? { from: 0, to: b.length } : this.trimRange(b);
         const src = b.getChannelData(0);
-        const n = Math.min(src.length, totalSamples - cursor);
-        for (let i = 0; i < n; i++) out[cursor + i] += src[i];
-        cursor += src.length;
+        const len = range.to - range.from;
+        const n = Math.min(len, totalSamples - cursor);
+        for (let i = 0; i < n; i++) out[cursor + i] += src[range.from + i];
+        cursor += len;
       }
     }
 
@@ -266,6 +271,27 @@ export class AudioEngine {
     arr.set(one, 0);
     arr.set(one, one.length + gap);
     return { samples: arr, duration: arr.length / sr };
+  }
+
+  /** 句子首尾静音范围（TTS 每句前后自带零点几秒空白，混音时裁掉） */
+  trimRange(buf) {
+    let r = this.trims.get(buf);
+    if (r) return r;
+    const sr = buf.sampleRate;
+    const ch = buf.getChannelData(0);
+    const th = 0.004;
+    let a = 0;
+    let b = ch.length - 1;
+    while (a < ch.length && Math.abs(ch[a]) < th) a++;
+    while (b > a && Math.abs(ch[b]) < th) b--;
+    if (a >= b) {
+      r = { from: 0, to: buf.length };
+    } else {
+      const pad = Math.round(0.05 * sr);
+      r = { from: Math.max(0, a - pad), to: Math.min(buf.length, b + 1 + pad) };
+    }
+    this.trims.set(buf, r);
+    return r;
   }
 
   /** 把一个多声道 buffer 叠加到单声道输出里 */

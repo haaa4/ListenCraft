@@ -85,10 +85,21 @@ await evaluate(`(() => {
 await sleep(500);
 await shot(send, 'u3-wait.png');
 
+// 对话段（含换行间隔）
+await evaluate(`document.querySelector('.item.t-dialogue').click()`);
+await sleep(500);
+await shot(send, 'u10-dialogue.png');
+
 // 合成面板
 await evaluate(`document.querySelector('.tab[data-tab="synth"]').click()`);
 await sleep(500);
 await shot(send, 'u4-synth.png');
+
+// 全局设置 · 节奏（含对话换行、裁剪首尾静音）
+await evaluate(`document.querySelector('.tab[data-tab="settings"]').click();
+  (() => { const p = document.querySelector('#tabSettings'); p.scrollTop = p.scrollHeight; })()`);
+await sleep(500);
+await shot(send, 'u11-rhythm.png');
 
 // 导入弹窗
 await evaluate(`document.querySelector('.tab[data-tab="settings"]').click(); document.querySelector('#btnImport').click()`);

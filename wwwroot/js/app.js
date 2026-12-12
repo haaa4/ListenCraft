@@ -441,6 +441,11 @@ function renderEditor() {
               <label>重复间隔 <span class="hint">秒</span></label>
               <input class="line-input" id="segRepeatGap" type="number" min="0" step="0.5" value="${seg.repeatGap == null ? '' : seg.repeatGap}" placeholder="默认">
             </div>
+            ${seg.type === 'dialogue' ? `
+            <div class="field">
+              <label>换行间隔${TIP('同一段对话里，上一句结束后停多久再说下一句。留空用全局设置里的「对话换行」。')} <span class="hint">秒</span></label>
+              <input class="line-input" id="segLineGap" type="number" min="0" step="0.1" value="${seg.lineGap == null ? '' : seg.lineGap}" placeholder="默认">
+            </div>` : ''}
           </div>
         </div>
 
@@ -568,6 +573,12 @@ function bindEditor(seg, roles) {
   const rg = $('#segRepeatGap');
   rg?.addEventListener('change', () => {
     seg.repeatGap = rg.value === '' ? null : Math.max(0, Number(rg.value) || 0);
+    scheduleSave(); refreshPlanSoon();
+  });
+
+  const lg = $('#segLineGap');
+  lg?.addEventListener('change', () => {
+    seg.lineGap = lg.value === '' ? null : Math.max(0, Number(lg.value) || 0);
     scheduleSave(); refreshPlanSoon();
   });
 
@@ -736,6 +747,8 @@ function renderSettings() {
       <div class="set-row"><label>选项后停顿</label><div class="ctrl"><input type="number" data-setting="gapOptions" min="0" max="30" step="0.5" value="${st.gapOptions}"><span class="unit">s</span></div></div>
       <div class="set-row"><label>重复间隔</label><div class="ctrl"><input type="number" data-setting="repeatGap" min="0" max="30" step="0.5" value="${st.repeatGap}"><span class="unit">s</span></div></div>
       <div class="set-row"><label>逐句之间</label><div class="ctrl"><input type="number" data-setting="sentenceGap" min="0" max="30" step="0.5" value="${st.sentenceGap}"><span class="unit">s</span></div></div>
+      <div class="set-row"><label>对话换行${TIP('对话里上一句说完到下一句开口的间隔。Edge TTS 每句自带约 0.2 秒开头、0.9 秒结尾的静音，打开下面的「裁掉句子首尾静音」后这个值才是真实听到的停顿。')}</label><div class="ctrl"><input type="number" data-setting="dialogueGap" min="0" max="10" step="0.05" value="${st.dialogueGap}"><span class="unit">s</span></div></div>
+      <div class="set-row"><label>裁掉句子首尾静音${TIP('自动去掉每句前后的空白（保留 0.05 秒余量），让对话衔接更自然、总时长更短。关掉则保留 TTS 原样。')}</label><div class="ctrl"><label class="switch"><input type="checkbox" data-setting="trimSpeech" ${st.trimSpeech !== false ? 'checked' : ''}><span></span></label></div></div>
       <div class="set-row"><label>题目朗读题号</label><div class="ctrl"><label class="switch"><input type="checkbox" data-setting="sayQuestionNumbers" ${st.sayQuestionNumbers ? 'checked' : ''}><span></span></label></div></div>
     </div>
 
@@ -1901,6 +1914,7 @@ function bindExit() {
     isDirty: () => state.dirty,
     save: () => saveProject(),
     home: () => showHome(true),
+    mix: () => state.mix,   // 调试/自动化用：拿到合成后的样本
     onCloseRequest() {
       if (!state.dirty) { postClose(); return; }
       $('#exitName').textContent = state.project.title || '未命名试卷';
@@ -2203,7 +2217,7 @@ const HELP_HTML = `
 <h3>三步做出一套听力音频</h3>
 <ul>
 <li><b>1. 组织内容</b>：左侧按大题管理段落；顶部「快速导入文稿」支持整份试卷粘贴导入。</li>
-<li><b>2. 调整设置</b>：右侧「全局设置」调音色、语速、停顿、提示音；英文题目和选项默认不朗读（要读就把「朗读内容」里的开关打开）。</li>
+<li><b>2. 调整设置</b>：右侧「全局设置」调音色、语速、停顿、提示音；英文题目和选项默认不朗读（要读就把「朗读内容」里的开关打开）。对话里 A/B 说话的间隔由「对话换行」控制（默认 0.25 秒），句子首尾多余的静音会自动裁掉；觉得某段对话太紧或太松，可以在该段编辑器里单独改「换行间隔」。</li>
 <li><b>3. 生成导出</b>：右侧「合成导出」→ 生成音频 → 试听 → 导出 MP3 / WAV；还可以导出「文本稿」（朗读稿）和「试卷」（只有题目选项的题目纸）。</li>
 </ul>
 <h3>保存与状态</h3>
